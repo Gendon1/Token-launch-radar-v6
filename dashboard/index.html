@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Launch Radar v6 — pre-token protocols ranked by implied token value -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="Launch Radar v6 ranks pre-token protocols by the implied market value a token would carry if it launched.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Launch Radar v6 — pre-token protocols ranked by implied token value</title>
+<!-- v6: geomean k=2 + excl-misfit estimator, 207 rows, methodology numbers substituted at runtime -->
+<link rel="stylesheet" href="app.css">
+</head>
+<!-- app.js reads window.RADAR (data.js) and renders the board into #app -->
+<body>
+<div id="app">
+  <main>
+    <section class="toolbar">
+      <h1>Launch Radar v6</h1>
+      <div class="controls">
+        <select id="cat-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+        <input type="search" id="search" placeholder="Filter by name..." aria-label="Filter protocols by name">
+        <label class="checkbox"><input type="checkbox" id="wl-only"> Watchlist only</label>
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-board" aria-selected="true" data-tab="board">Board ({{N_ROWS}})</button>
+          <button role="tab" id="tab-wl" aria-selected="false" data-tab="wl" aria-label="Show watchlist rows only">Watchlist</button>
+        </div>
+      </div>
+    </section>
+    <!-- The strip: source, coverage, what is not claimed, interval coverage -->
+    <header class="strip">
+      <div class="strip-grid">
+        <div class="strip-item">
+          <span class="strip-label">Source</span>
+          <span class="strip-value">DefiLlama snapshot sealed · as_of 2026-11-14 · fetched 2026-11-14T01:18:33Z</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Coverage</span>
+          <span class="strip-value">758 protocols · 40 watchlist · {{N_ROWS}} rows · 9 versioned names reviewed one by one</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Not claimed</span>
+          <span class="strip-value">Does not predict whether/when a token launches; implied value is this entry's claim, not a promise</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Interval</span>
+          <span class="strip-value">Central-50% log-normal band · covers {{LOO_COV}}% of realized launches (leave-one-out)</span>
+        </div>
+      </div>
+    </header>
+    <section class="table-wrap">
+      <!-- Rows are rendered by app.js from window.RADAR.rows -->
+      <table id="board" role="grid">
+        <thead>
+          <tr>
+            <th data-sort="rank">Rank</th>
+            <th data-sort="name">Protocol</th>
+            <th data-sort="category">Category</th>
+            <th data-sort="tvl">TVL</th>
+            <th data-sort="change_7d">7d</th>
+            <th data-sort="age_years">Age</th>
+            <th data-sort="implied_value_usd">Implied value (band)</th>
+            <th data-sort="rank_low">Rank range</th>
+            <th data-sort="odds_mid">Token odds</th>
+            <th data-sort="expected_per_1000_usd">Expected / $1k</th>
+            <th data-sort="usd_per_hour">$/hr</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <!-- Detail panel: filled by app.js when a row is clicked -->
+    <section id="detail" class="detail-panel" hidden></section>
+    <section class="methodology" id="methodology">
+      <h2>Methodology</h2>
+      <h3>Held-Out Tests ({{N_COMPS}} comps with mcap &gt; 0; {{N_FIT}} used for fitting)</h3>
+      <h4 class="test-subhead">Walk-Forward — train n={{WF_TRAIN}} (listed ≤ 2024-01-01), test n={{WF_TEST}}</h4>
+      <table class="test-table"><thead><tr><th>Variant</th><th>Median |log err|</th><th>Mean |log err|</th><th>Spearman ρ</th><th>Lift (med)</th></tr></thead><tbody>
+        <tr class="baseline"><td>Baseline (TVL x global median {{MEDIAN}})</td><td class="num">{{WF_BASE_MED}}</td><td class="num">{{WF_BASE_MEAN}}</td><td class="num">{{WF_BASE_SP}}</td><td class="num">—</td></tr>
+        <tr><td>ratio-only</td><td class="num">{{ABL_RATIO_MED}}</td><td class="num">{{ABL_RATIO_MEAN}}</td><td class="num">{{ABL_RATIO_SP}}</td><td class="num">—</td></tr>
+        <tr><td>ratio+growth</td><td class="num">{{ABL_RG_MED}}</td><td class="num">{{ABL_RG_MEAN}}</td><td class="num">{{ABL_RG_SP}}</td><td class="num">—</td></tr>
+        <tr><td>ratio+maturity</td><td class="num">{{ABL_RM_MED}}</td><td class="num">{{ABL_RM_MEAN}}</td><td class="num">{{ABL_RM_SP}}</td><td class="num">—</td></tr>
+        <tr class="full-row"><td>FULL (v6)</td><td class="num">{{WF_MED}}</td><td class="num">{{WF_MEAN}}</td><td class="num">{{WF_SP}}</td><td class="num">{{WF_LIFT_MED}}x</td></tr>
+      </tbody></table>
+      <h4 class="test-subhead">Leave-One-Out — n={{LOO_N}}</h4>
+      <table class="test-table"><thead><tr><th>Variant</th><th>Median |log err|</th><th>Mean |log err|</th><th>Spearman ρ</th><th>Lift (med)</th></tr></thead><tbody>
+        <tr class="baseline"><td>Baseline (TVL x global median {{MEDIAN}})</td><td class="num">{{LOO_BASE_MED}}</td><td class="num">{{LOO_BASE_MEAN}}</td><td class="num">{{LOO_BASE_SP}}</td><td class="num">—</td></tr>
+        <tr class="full-row"><td>FULL (v6)</td><td class="num">{{LOO_MED}}</td><td class="num">{{LOO_MEAN}}</td><td class="num">{{LOO_SP}}</td><td class="num">{{LOO_LIFT_MED}}x</td></tr>
+      </tbody></table>
+      <p class="test-note">Leave-one-out lift mean {{LOO_LIFT_MEAN}}x. The interval band covers {{LOO_COV}}% of realized market caps in leave-one-out ({{LOO_COV_EXCL}}% among the {{LOO_N_EXCL}} non-misfit comps). The band is the central 50% of the FITTED log-normal by construction; out of sample it covers less, for two stated reasons: the 18 structural misfits (ratio &gt; 5 or &lt; 0.01) sit several band-widths from any category geomean and are essentially never covered, and a category geomean fitted on 1–3 comps is itself noisy, so the out-of-sample error is wider than the in-sample residual the band is calibrated on. Widening the band to force 50% out-of-sample coverage would put it back at v5's ~22x width — the width is the price of the calibration, stated here rather than hidden.</p>
+      <h3>Formula</h3>
+      <pre class="formula">implied = TVL x ratio_c x (1 + 0.10 x clamp(change_7d, -50, +100)/100) x min(1 + 0.20 x age, 1.60)
+ratio_c = geomean of log-ratios per category, log-space shrinkage k=2 to the global geomean {{GEOMEAN}}
+          (v5 used the median, k=5; the median collapsed to the global 0.2138 for most categories)
+misfits  = comps with ratio &gt; 5 or &lt; 0.01 are excluded from FITTING only (18 of 128 comps:
+          bridges, CEXs and staking pools whose market cap is not a function of TVL); they are
+          still predicted and still count in the tests above.
+band     = implied x exp(+/-0.6745 x sigma); sigma = per-category SD of log-ratios (misfits
+          excluded), pooled toward the global sigma {{SIGMA}} with k=2. Central 50% of the fitted
+          log-normal. v5 used raw p25/p75 quartiles: a 22x band on the top rows.
+collapse = change_7d &lt; -30% multiplies the implied value by 0.85 and flags the row.
+haircut  = 0.10 (airdrop pool share) x 1/5000 (one farmer's share) = 0.00002
+expected = implied x odds_mid x 0.00002; $/hr = (expected - farm cost) / hours;
+           expected per $1,000 deployed = expected / capital deployed x 1000.</pre>
+      <h3>What Each Term Contributes</h3>
+      <p class="term-note">Geomean + shrinkage k=2 beats the v5 median estimator on every held-out metric in both tests (LOO median lift {{LOO_LIFT_MED}}x vs v5 1.11x; Spearman {{LOO_SP}} vs baseline {{LOO_BASE_SP}} and v5 0.4017). The mean lift is {{LOO_LIFT_MEAN}}x — essentially unchanged, not improved: the ratio distribution is extremely heavy-tailed and the mean is dominated by a few structural misfits no ratio estimator can fix. Growth at 0.10 is near-neutral (kept for continuity with v5 and because the collapse guard reads the same 7d change); maturity carries the lift. The top of the board is still ordered mostly by TVL — TVL spans ~1000x while fitted ratios span ~1.3x — so no ratio estimator alone can unseat the TVL order; what changed is the middle of the board (5 new names in the top 20; 19 of 20 positions move, mostly because Sentora's entry at #2 shifts the rest down one) and the head itself (Sentora Curator, $2.76B, enters on coverage: v5 never ranked it).</p>
+      <h3>Coverage Classification ({{N_TOTAL}} protocols)</h3>
+      <table class="cov-table"><thead><tr><th>Bucket</th><th>Count</th><th>Note</th></tr></thead><tbody>
+        <tr><td>Watchlist (ranked)</td><td class="num">{{N_WATCHLIST}}</td><td>House list, all covered</td></tr>
+        <tr><td>Below-floor authentic (ranked)</td><td class="num">{{N_BELOW}}</td><td>Pass authenticity filter</td></tr>
+        <tr><td>Above-floor clean (ranked)</td><td class="num">{{N_CLEAN_ABOVE}}</td><td>Pass every visible check; off the watchlist only because DefiLlama's parentProtocol is not in the snapshot</td></tr>
+        <tr><td>Versioned names, reviewed (ranked)</td><td class="num">{{N_VERSIONED}}</td><td>Reviewed one by one: no base protocol with a token exists in the snapshot for any of them</td></tr>
+        <tr><td>Below-floor excluded</td><td class="num">{{N_EXCL_BELOW}}</td><td>Category / wrapped-name</td></tr>
+        <tr><td>Above-floor excluded</td><td class="num">{{N_EXCL_ABOVE}}</td><td>House rule (category / versioned / wrapped)</td></tr>
+        <tr><td>Token-bearing (set aside)</td><td class="num">{{N_TOKEN}}</td><td>Already trades</td></tr>
+        <tr><td><strong>Total</strong></td><td class="num"><strong>{{N_TOTAL}}</strong></td><td>{{N_ROWS}} rows ranked</td></tr>
+      </tbody></table>
+      <h3>Farm Cost Model &amp; Haircut</h3>
+      <p class="farm-note">Gas per tx: Ethereum $4, Arbitrum/Optimism/Base/Polygon $0.15, Solana $0.02, Binance $0.30, Avalanche $0.50, Tron $1, Bitcoin $3, Hyperliquid/Monad $0.05, other $0.50. Capital deployed per step (by TVL): ≥$500M $2,000; $100–500M $1,000; $25–100M $500; &lt;$25M $200. Capital is NOT a cost (returned on exit); total_cost_usd = gas + bridge fees only. Horizon: 8 weeks weekly check-ins (0.5h each). Haircut = 0.10 (airdrop pool share) × 1/5000 (farmer share) = 0.00002. $/hr = (implied × odds_mid × 0.00002 − cost) / hours. Expected per $1,000 deployed = (implied × odds_mid × 0.00002 / capital deployed) × 1000 — the same expectation, framed per unit of capital instead of per hour of clicking. Top row {{TOP1_NAME}}: implied ${{TOP1_IMPLIED}} at ratio {{TOP1_RATIO}}. <strong>Read the $/hr and per-$1k figures as upper bounds, not wages:</strong> the 1/5000 farmer share is the v5 assumption, kept unchanged; for the largest protocols the real farmer population is certainly larger, so the real expectation is lower. The per-$1k figure is the comparison metric — it does not depend on how fast you click.</p>
+      <h3>Rank Ranges</h3>
+      <p class="term-note">Each row's rank range is the p10–p90 rank over 100 bootstraps of the 128 comps (seeded, deterministic): refit the estimator on each resample and re-rank the board. A narrow range means the rank does not depend on which comps happened to be in the fit; a wide range means it does. The band and the rank range are the model's own uncertainty — not a promise.</p>
+    </section>
+  <!-- end of main: everything above is rendered or filled by app.js -->
+  </main>
+</div>
+<!-- data.js (the computed payload) must load before app.js (the renderer) -->
+<script src="../data.js"></script>
+<!-- app.js: table, detail panel, filters, tabs -->
+<script src="app.js"></script>
+</body>
+</html>
